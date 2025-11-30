@@ -1,0 +1,313 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (C) 2025 Raspberry Pi Ltd
+ */
+
+#include "../platformquirks.h"
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00  // Windows 10 or later
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <wbemidl.h>
+#include <oleauto.h>
+#include <iphlpapi.h>
+#include <string>
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <iostream>
+
+namespace PlatformQuirks {
+
+static bool hasNvidiaGraphicsCard() {
+    HRESULT hres;
+    
+    // Initialize COM
+    hres = CoInitializeEx(0, COINIT_MULTITHREADED);
+    if (FAILED(hres)) {
+        return false;
+    }
+
+    // Set general COM security levels
+    hres = CoInitializeSecurity(
+        NULL,
+        -1,                          // COM authentication
+        NULL,                        // Authentication services
+        NULL,                        // Reserved
+        RPC_C_AUTHN_LEVEL_DEFAULT,   // Default authentication
+        RPC_C_IMP_LEVEL_IMPERSONATE, // Default Impersonation
+        NULL,                        // Authentication info
+        EOAC_NONE,                   // Additional capabilities
+        NULL                         // Reserved
+    );
+
+    if (FAILED(hres)) {
+        CoUninitialize();
+        return false;
+    }
+
+    // Obtain the initial locator to WMI
+    IWbemLocator *pLoc = NULL;
+    hres = CoCreateInstance(
+        CLSID_WbemLocator,
+        0,
+        CLSCTX_INPROC_SERVER,
+        IID_IWbemLocator, (LPVOID *) &pLoc);
+
+    if (FAILED(hres)) {
+        CoUninitialize();
+        return false;
+    }
+
+    // Connect to WMI through the IWbemLocator::ConnectServer method
+    IWbemServices *pSvc = NULL;
+    BSTR wmiNamespace = SysAllocString(L"ROOT\\CIMV2");
+    hres = pLoc->ConnectServer(
+        wmiNamespace,            // Object path of WMI namespace
+        NULL,                    // User name. NULL = current user
+        NULL,                    // User password. NULL = current
+        0,                       // Locale. NULL indicates current
+        0,                       // Security flags.
+        0,                       // Authority (for NTLM)
+        0,                       // Context object
+        &pSvc                    // pointer to IWbemServices proxy
+    );
+    SysFreeString(wmiNamespace);
+
+    if (FAILED(hres)) {
+        pLoc->Release();
+        CoUninitialize();
+        return false;
+    }
+
+    // Set security levels on the proxy
+    hres = CoSetProxyBlanket(
+        pSvc,                        // Indicates the proxy to set security on
+        RPC_C_AUTHN_WINNT,           // RPC_C_AUTHN_xxx
+        RPC_C_AUTHZ_NONE,            // RPC_C_AUTHZ_xxx
+        NULL,                        // Server principal name
+        RPC_C_AUTHN_LEVEL_CALL,      // RPC_C_AUTHN_LEVEL_xxx
+        RPC_C_IMP_LEVEL_IMPERSONATE, // RPC_C_IMP_LEVEL_xxx
+        NULL,                        // client identity
+        EOAC_NONE                    // proxy capabilities
+    );
+
+    if (FAILED(hres)) {
+        pSvc->Release();
+        pLoc->Release();
+        CoUninitialize();
+        return false;
+    }
+
+    // Use the IWbemServices pointer to make requests of WMI
+    IEnumWbemClassObject* pEnumerator = NULL;
+    BSTR wqlLanguage = SysAllocString(L"WQL");
+    BSTR wqlQuery = SysAllocString(L"SELECT Name FROM Win32_VideoController");
+    hres = pSvc->ExecQuery(
+        wqlLanguage,
+        wqlQuery,
+        WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
+        NULL,
+        &pEnumerator);
+    SysFreeString(wqlLanguage);
+    SysFreeString(wqlQuery);
+
+    if (FAILED(hres)) {
+        pSvc->Release();
+        pLoc->Release();
+        CoUninitialize();
+        return false;
+    }
+
+    // Check the query results for NVIDIA
+    IWbemClassObject *pclsObj = NULL;
+    ULONG uReturn = 0;
+    bool foundNvidia = false;
+
+    while (pEnumerator) {
+        HRESULT hr = pEnumerator->Next(WBEM_INFINITE, 1, &pclsObj, &uReturn);
+
+        if (0 == uReturn) {
+            break;
+        }
+
+        VARIANT vtProp;
+        hr = pclsObj->Get(L"Name", 0, &vtProp, 0, 0);
+        if (SUCCEEDED(hr) && vtProp.vt == VT_BSTR) {
+            // Convert BSTR to std::string
+            int len = WideCharToMultiByte(CP_UTF8, 0, vtProp.bstrVal, -1, nullptr, 0, nullptr, nullptr);
+            std::string deviceName(len - 1, 0);
+            WideCharToMultiByte(CP_UTF8, 0, vtProp.bstrVal, -1, &deviceName[0], len, nullptr, nullptr);
+            
+            // Convert to lowercase for case-insensitive comparison
+            std::string lowerDeviceName = deviceName;
+            std::transform(lowerDeviceName.begin(), lowerDeviceName.end(), lowerDeviceName.begin(), ::tolower);
+            
+            // Check if this is an NVIDIA device (case-insensitive)
+            if (lowerDeviceName.find("nvidia") != std::string::npos || 
+                lowerDeviceName.find("geforce") != std::string::npos ||
+                lowerDeviceName.find("quadro") != std::string::npos ||
+                lowerDeviceName.find("tesla") != std::string::npos ||
+                lowerDeviceName.find("rtx") != std::string::npos ||
+                lowerDeviceName.find("gtx") != std::string::npos) {
+                foundNvidia = true;
+            }
+        }
+        VariantClear(&vtProp);
+        pclsObj->Release();
+    }
+
+    // Cleanup
+    pSvc->Release();
+    pLoc->Release();
+    pEnumerator->Release();
+    CoUninitialize();
+
+    return foundNvidia;
+}
+
+void applyQuirks() {
+    // Check for NVIDIA graphics cards and apply software renderer workaround
+    if (hasNvidiaGraphicsCard()) {
+        SetEnvironmentVariableA("QSG_RHI_PREFER_SOFTWARE_RENDERER", "1");
+    }
+
+    // make imager single instance because of rpi-connect callback server
+    // will be automatically released once the process exits cleanly or crashes
+    HANDLE hMutex = CreateMutexW(nullptr, TRUE, L"Global\\RaspberryPiImagerMutex");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        // Another instance running
+        MessageBoxW(nullptr, L"Raspberry Pi Imager is already running.", L"Raspberry Pi Imager", MB_OK | MB_ICONINFORMATION);
+        exit(0);
+    }
+}
+
+void beep() {
+    // Use Windows MessageBeep for system beep sound
+    MessageBeep(MB_OK);
+}
+
+bool hasNetworkConnectivity() {
+    // Use Windows API to check network connectivity
+    // Check if any network adapter has an IP address
+    DWORD dwSize = 0;
+    DWORD dwRetVal = 0;
+    
+    // First call to get size
+    if (GetAdaptersAddresses(AF_UNSPEC, 0, NULL, NULL, &dwSize) != ERROR_BUFFER_OVERFLOW) {
+        return false;
+    }
+    
+    PIP_ADAPTER_ADDRESSES pAddresses = (IP_ADAPTER_ADDRESSES*) malloc(dwSize);
+    if (pAddresses == NULL) {
+        return false;
+    }
+    
+    // Get adapter addresses
+    dwRetVal = GetAdaptersAddresses(AF_UNSPEC, 
+                                   GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+                                   NULL, pAddresses, &dwSize);
+    
+    if (dwRetVal != NO_ERROR) {
+        free(pAddresses);
+        return false;
+    }
+    
+    // Check if any adapter is connected and has an IP address
+    bool hasConnectivity = false;
+    PIP_ADAPTER_ADDRESSES pCurrAddresses = pAddresses;
+    
+    while (pCurrAddresses) {
+        // Skip loopback and tunnel adapters
+        if (pCurrAddresses->IfType != IF_TYPE_SOFTWARE_LOOPBACK &&
+            pCurrAddresses->OperStatus == IfOperStatusUp) {
+            
+            // Check if adapter has at least one unicast IP address
+            PIP_ADAPTER_UNICAST_ADDRESS pUnicast = pCurrAddresses->FirstUnicastAddress;
+            if (pUnicast != NULL) {
+                hasConnectivity = true;
+                break;
+            }
+        }
+        pCurrAddresses = pCurrAddresses->Next;
+    }
+    
+    free(pAddresses);
+    return hasConnectivity;
+}
+
+bool isNetworkReady() {
+    // On Windows, no special time sync check needed - system time is reliable
+    return hasNetworkConnectivity();
+}
+
+void bringWindowToForeground(void* windowHandle) {
+    if (!windowHandle) {
+        return;
+    }
+
+    HWND hwnd = reinterpret_cast<HWND>(windowHandle);
+
+    // Restore the window if it's minimized
+    if (IsIconic(hwnd)) {
+        ShowWindow(hwnd, SW_RESTORE);
+    }
+
+    // Bring the window to the foreground
+    // This combination of calls is necessary to reliably bring the window to the front
+    // even when called from a different process or thread context
+    SetForegroundWindow(hwnd);
+    SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+    
+    // Flash the window if SetForegroundWindow didn't succeed
+    // (Windows may prevent stealing focus in some cases)
+    FLASHWINFO fwi;
+    fwi.cbSize = sizeof(FLASHWINFO);
+    fwi.hwnd = hwnd;
+    fwi.dwFlags = FLASHW_ALL | FLASHW_TIMERNOFG;
+    fwi.uCount = 3;
+    fwi.dwTimeout = 0;
+    FlashWindowEx(&fwi);
+}
+
+bool hasElevatedPrivileges() {
+    // Check if running as Administrator
+    BOOL fIsRunAsAdmin = FALSE;
+    PSID pAdministratorsGroup = NULL;
+
+    // Allocate and initialize a SID of the administrators group
+    SID_IDENTIFIER_AUTHORITY NtAuthority = SECURITY_NT_AUTHORITY;
+    if (!AllocateAndInitializeSid(&NtAuthority, 2,
+                                  SECURITY_BUILTIN_DOMAIN_RID,
+                                  DOMAIN_ALIAS_RID_ADMINS,
+                                  0, 0, 0, 0, 0, 0,
+                                  &pAdministratorsGroup)) {
+        return false;
+    }
+
+    // Determine whether the SID of administrators group is enabled in
+    // the primary access token of the process
+    if (!CheckTokenMembership(NULL, pAdministratorsGroup, &fIsRunAsAdmin)) {
+        fIsRunAsAdmin = FALSE;
+    }
+
+    // Free the SID
+    FreeSid(pAdministratorsGroup);
+
+    return fIsRunAsAdmin == TRUE;
+}
+
+void attachConsole() {
+    // Allocate console on Windows (only needed if compiled as GUI program)
+    // Try to attach to parent process console first, or allocate a new one
+    if (::AttachConsole(ATTACH_PARENT_PROCESS) || ::AllocConsole()) {
+        freopen("CONOUT$", "w", stdout);
+        freopen("CONOUT$", "w", stderr);
+        // Sync C++ iostreams with C stdio for consistency
+        std::ios::sync_with_stdio();
+    }
+}
+
+} // namespace PlatformQuirks

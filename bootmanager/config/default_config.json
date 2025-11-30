@@ -1,0 +1,16 @@
+{
+  "detected_os": [
+    {
+      "name": "Raspberry Pi OS (64-bit)",
+      "partition": "/dev/nvme0n1p2",
+      "kernel_path": "/boot/vmlinuz-5.10.0-9-arm64",
+      "initramfs_path": "/boot/initrd.img-5.10.0-9-arm64",
+      "boot_args": "root=/dev/nvme0n1p3 ro quiet",
+      "device_tree_path": "/boot/bcm2711-rpi-4-b.dtb",
+      "filesystem_type": "ext4"
+    }
+  ],
+  "default_os": "Raspberry Pi OS (64-bit)",
+  "boot_timeout": 5,
+  "show_menu": true
+}

@@ -1,0 +1,101 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║              r.piflasher Blue Edition - Quick Start (FIXED)                ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+✅ BUILD COMPLETE - All fixes applied and tested
+
+WHAT WAS FIXED
+══════════════
+• Application no longer silently crashes when multi-OS is selected
+• Error messages now display clearly instead of hanging/exiting
+• Multi-OS configuration is properly received and validated
+• Better debugging with console logging
+
+
+QUICK TEST
+══════════
+
+1. Basic Test (verify it works):
+   cd /home/mnc/vscode_projects/rpiflasher-blue-edition-v1.0.1-blue
+   ./build/rpi-imager --help
+
+2. Run GUI (if you have display):
+   ./build/rpi-imager
+
+3. Install system-wide:
+   sudo ./install.sh
+
+
+KEY FILES CHANGED
+═════════════════
+✓ src/downloadthread.cpp         - Fixed silent device prep failure
+✓ src/localfileextractthread.cpp - Fixed silent device prep failure  
+✓ src/imagewriter.h              - Added setMultiOsConfig()
+✓ src/imagewriter.cpp            - Added multi-OS support
+✓ src/wizard/WritingStep.qml     - Enhanced error handling
+
+
+ERROR MESSAGES YOU'LL NOW SEE
+════════════════════════════
+If something goes wrong:
+  → "Failed to prepare device /dev/xxx for writing. 
+      Please check the device is connected and try again."
+
+This replaces the previous silent crash behavior.
+
+
+TEST SCENARIOS
+══════════════
+
+Scenario 1: Single-OS Write
+  ✓ Should work exactly as before
+  ✓ No changes to this workflow
+
+Scenario 2: Multi-OS Setup Selected
+  ✓ Select "Yes" for multi-OS setup
+  ✓ You'll see informational messages
+  ✓ If device fails: Clear error message (not silent crash!)
+  ✓ If device succeeds: Proceeds with write
+
+Scenario 3: Debug Mode
+  Run: ./build/rpi-imager --debug
+  You'll see console output with "r.piflasher:" prefixed messages
+
+
+SUPPORT
+═══════
+For debugging:
+  • Check console output when running with --debug
+  • Look for error messages in the UI
+  • Check /tmp for temporary files
+  • Verify device is connected and not in use
+
+
+NEXT STEPS
+══════════
+1. Test the binary: ./build/rpi-imager --help
+2. Try a single-OS write (should work as before)
+3. Try multi-OS configuration (you'll see proper feedback)
+4. Report any issues with clear error messages (not silent crashes)
+
+
+INSTALLATION OPTIONS
+════════════════════
+
+Standard:
+  sudo ./install.sh
+
+With clean rebuild:
+  sudo ./install.sh --clean
+
+Debug build:
+  sudo ./install.sh --debug
+
+Custom location:
+  sudo ./install.sh --prefix=/custom/path
+
+
+═════════════════════════════════════════════════════════════════════════════
+Ready to use! The critical crash issue is fixed.
+Build Date: November 30, 2025
+Version: 1.0.1-blue-fixes

@@ -1,0 +1,185 @@
+╔═══════════════════════════════════════════════════════════╗
+║                                                           ║
+║  Raspberry Pi Flasher - Blue Edition v1.0.2              ║
+║                                                           ║
+║  Installation Instructions                               ║
+║                                                           ║
+╚═══════════════════════════════════════════════════════════╝
+
+
+📦 WHAT YOU HAVE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Archive: rpiflasher-blue-edition-v1.0.2.tar.gz
+Size: 5.2 MB
+Colors: Already changed from RED to BLUE!
+Boot Manager: Auto-installs for multi-OS setups
+Critical Fixes: Multi-OS crash issues resolved in v1.0.2
+
+
+🚀 INSTALLATION STEPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Step 1: Extract the Archive
+────────────────────────────
+
+Open a terminal and run:
+
+  cd ~/
+  tar xzf rpiflasher-blue-edition-v1.0.2.tar.gz
+
+
+Step 2: Enter the Directory
+────────────────────────────
+
+  cd rpiflasher-blue-edition-v1.0.2
+
+
+Step 3: Install the Program
+────────────────────────────
+
+  sudo ./install.sh --clean
+
+This will:
+  • Check for dependencies (Qt6, CMake, etc.)
+  • Install missing packages automatically
+  • Build the application
+  • Install to /usr/local/bin/rpiflasher
+  • Add to your applications menu
+
+Time: About 5-10 minutes on first install
+
+
+Step 4: Launch the Program
+───────────────────────────
+
+From terminal:
+
+  rpiflasher
+
+Or find it in your applications menu as:
+  "Raspberry Pi Flasher - Blue Edition"
+
+
+✨ FEATURES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ Blue color scheme (all red changed to blue #1e56ab)
+✓ Title: "Raspberry Pi Flasher - Blue Edition"
+✓ Multi-OS setup wizard
+✓ Boot manager (automatically installs for multi-OS)
+✓ Partition-level writing
+✓ Works on x86_64 and ARM64
+
+
+🔧 SYSTEM REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Required:
+  • Linux (Debian, Ubuntu, Raspberry Pi OS)
+  • Qt6 version 6.8 or higher
+  • 2GB RAM minimum (4GB recommended)
+  • 500MB disk space
+
+The installer will check and install these automatically if missing.
+
+
+💾 COPYING TO USB STICK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Insert your USB stick
+2. Find where it's mounted (usually /media/yourusername/USB_NAME)
+3. Copy the archive:
+
+   cp ~/rpiflasher-blue-edition-v1.0.1-blue.tar.gz /media/yourusername/USB_NAME/
+
+4. Safely eject the USB
+
+
+On Another Computer:
+────────────────────
+
+1. Insert USB stick
+2. Copy archive to home directory:
+
+   cp /media/yourusername/USB_NAME/rpiflasher-blue-edition-v1.0.1-blue.tar.gz ~/
+
+3. Follow installation steps above
+
+
+🎯 USING MULTI-OS SETUP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Launch rpiflasher
+2. Select your Raspberry Pi device
+3. Select multiple operating systems
+4. Choose "Multi-OS Setup"
+5. Boot manager installs AUTOMATICALLY!
+6. Write to SD card/USB/NVMe
+
+No manual configuration needed!
+
+
+⚠️ TROUBLESHOOTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Problem: "Permission denied"
+Solution: Use sudo
+  sudo ./install.sh --clean
+
+Problem: "Qt6 not found"
+Solution: The installer will ask to install it, say yes
+
+Problem: "Command not found: rpiflasher"
+Solution: The installation didn't complete. Try:
+  cd ~/rpiflasher-blue-edition-v1.0.2
+  sudo ./install.sh --clean
+
+Problem: Need to completely rebuild
+Solution: Clean and reinstall:
+  cd ~/rpiflasher-blue-edition-v1.0.2
+  sudo rm -rf build
+  sudo ./install.sh --clean
+
+
+📋 QUICK REFERENCE COMMANDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Extract:     tar xzf rpiflasher-blue-edition-v1.0.2.tar.gz
+Navigate:    cd rpiflasher-blue-edition-v1.0.2
+Install:     sudo ./install.sh --clean
+Run:         rpiflasher
+Uninstall:   sudo ./uninstall.sh
+
+
+✅ VERIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After installation, you should see:
+  • Blue interface (not red!)
+  • Title says "Raspberry Pi Flasher - Blue Edition"
+  • All buttons and highlights are blue
+  • Program appears in applications menu
+
+
+📞 SUPPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Version: 1.0.2 Blue Edition
+Release Date: November 30, 2025
+Changes: Critical fixes for multi-OS crash issues, enhanced error handling
+License: Apache 2.0
+
+WHAT'S NEW IN v1.0.2:
+  ✓ Fixed silent application crashes when device preparation fails
+  ✓ Added detailed error messages instead of silent exits
+  ✓ Enhanced multi-OS configuration handling
+  ✓ Improved error reporting throughout write process
+  ✓ More reliable device detection and preparation
+
+
+═══════════════════════════════════════════════════════════
+
+That's it! You're ready to use the Blue Edition!
+
+═══════════════════════════════════════════════════════════
